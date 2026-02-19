@@ -10,7 +10,7 @@ router.get('/', async (req, res) => {
   res.json({ estates: data })
 })
 
-// POST /api/estates/lookup - find by name or code
+// POST /api/estates/lookup - find by code only
 router.post('/lookup', async (req, res) => {
   const { query } = req.body
   if (!query) return res.status(400).json({ error: 'Missing query' })
@@ -18,13 +18,14 @@ router.post('/lookup', async (req, res) => {
   const { data, error } = await supabase
     .from('estates')
     .select('*')
-    .or(`name.ilike.${query.trim()},code.ilike.${query.trim()}`)
+    .ilike('code', query.trim())
+    .single()
 
-  if (error || !data || data.length === 0) {
-    return res.status(404).json({ error: `No estate found for "${query}"` })
+  if (error || !data) {
+    return res.status(404).json({ error: `Estate code "${query}" not recognised` })
   }
 
-  res.json({ estate: data[0] })
+  res.json({ estate: data })
 })
 
 // POST /api/estates - create a new estate (Admin only, future use)
