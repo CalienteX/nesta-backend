@@ -10,8 +10,20 @@ const app = express()
 const PORT = process.env.PORT || 4000
 
 // Middleware
+const allowedOrigins = [
+  process.env.FRONTEND_URL,
+  /https:\/\/nesta-frontend.*\.vercel\.app$/,
+]
+
 app.use(cors({
-  origin: process.env.FRONTEND_URL || '*',
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true) // allow non-browser requests
+    const allowed = allowedOrigins.some((o) =>
+      typeof o === 'string' ? o === origin : o.test(origin)
+    )
+    if (allowed) return callback(null, true)
+    callback(new Error(`CORS blocked: ${origin}`))
+  },
   methods: ['GET', 'POST', 'PUT', 'DELETE'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 }))
